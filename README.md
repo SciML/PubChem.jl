@@ -1,7 +1,7 @@
 # PubChem.jl
 
-[![Latest Release (for users)](https://img.shields.io/badge/docs-latest_release_(for_users)-blue.svg)](https://sciml.github.io/PubChem.jl/stable/)
-[![Master (for developers)](https://img.shields.io/badge/docs-master_branch_(for_devs)-blue.svg)](https://sciml.github.io/PubChem.jl/dev/)
+[![Latest Release (for users)](https://img.shields.io/badge/docs-latest_release_(for_users)-blue.svg)](https://docs.sciml.ai/PubChem/stable/)
+[![Master (for developers)](https://img.shields.io/badge/docs-master_branch_(for_devs)-blue.svg)](https://docs.sciml.ai/PubChem/dev/)
 [![codecov](https://codecov.io/gh/SciML/PubChem.jl/graph/badge.svg?token=UzwzLav3J7)](https://codecov.io/gh/SciML/PubChem.jl)
 
 PubChem.jl is a powerful Julia package that facilitates easy access to chemical data from the PubChem database and associates it with chemical species defined using the Catalyst.jl package. This allows you to seamlessly integrate chemical metadata into your computational workflows.
