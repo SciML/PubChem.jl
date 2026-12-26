@@ -1,4 +1,4 @@
-using Catalyst, JSON, Test, SafeTestsets, PubChem
+using Catalyst, Test, PubChem
 
 # Tests for JSON retrieval
 
