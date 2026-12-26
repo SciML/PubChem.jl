@@ -1,5 +1,13 @@
 struct CompoundProperties end
-Symbolics.option_to_metadata_type(::Val{:properties}) = CompoundProperties
+
+function _set_compound_properties(x, properties)
+    throw(
+        ArgumentError(
+            lazy"Cannot attach PubChem metadata to value of type $(typeof(x)). " *
+                "Load Symbolics, SymbolicUtils, ModelingToolkit, or Catalyst and pass a symbolic variable."
+        )
+    )
+end
 
 function get_json_from_url(url; retries = 5, retry_delay = 1)
     for attempt in 1:(retries + 1)
@@ -107,7 +115,7 @@ properties["IUPAC_Name_Preferred"] # "oxidane"
 ```
 """
 function extract_properties(data)
-    properties = Dict()
+    properties = Dict{String, Any}()
 
     # Get the information section from the JSON
     info = data["PC_Compounds"][1]["props"]
@@ -180,8 +188,8 @@ chemical_properties(H2)["Molecular_formula"] # "H2"
 macro attach_metadata(variable, name)
     properties = get_compound_properties(name)
     return quote
-        $(esc(variable)) = $(ModelingToolkit.setmetadata)(
-            $(esc(variable)), $CompoundProperties, $properties
+        $(esc(variable)) = $(_set_compound_properties)(
+            $(esc(variable)), $properties
         )
     end
 end
@@ -189,8 +197,8 @@ end
 macro attach_metadata(variable)
     properties = get_compound_properties(variable)
     return quote
-        $(esc(variable)) = $(ModelingToolkit.setmetadata)(
-            $(esc(variable)), $CompoundProperties, $properties
+        $(esc(variable)) = $(_set_compound_properties)(
+            $(esc(variable)), $properties
         )
     end
 end
