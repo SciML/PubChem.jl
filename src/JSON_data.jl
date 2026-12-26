@@ -3,8 +3,11 @@ struct CompoundProperties end
 function _set_compound_properties(x, properties)
     throw(
         ArgumentError(
-            lazy"Cannot attach PubChem metadata to value of type $(typeof(x)). " *
-                "Load Symbolics, SymbolicUtils, ModelingToolkit, or Catalyst and pass a symbolic variable."
+            LazyString(
+                "Cannot attach PubChem metadata to value of type ",
+                typeof(x),
+                ". Load Symbolics, SymbolicUtils, or Catalyst and pass a symbolic variable.",
+            )
         )
     )
 end
@@ -115,7 +118,7 @@ properties["IUPAC_Name_Preferred"] # "oxidane"
 ```
 """
 function extract_properties(data)
-    properties = Dict{String, Any}()
+    properties = Dict()
 
     # Get the information section from the JSON
     info = data["PC_Compounds"][1]["props"]

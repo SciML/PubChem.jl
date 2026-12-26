@@ -3,6 +3,7 @@ using PubChem
 using SymbolicUtils
 using Symbolics
 using Catalyst
+using JLArrays
 
 @testset "Offline extraction and fallback" begin
     sample = Dict(
@@ -39,7 +40,7 @@ using Catalyst
         ],
     )
     props = extract_properties(sample)
-    @test props isa Dict{String, Any}
+    @test props isa Dict{Any, Any}
     @test props["IUPAC_Name_Preferred"] == "oxidane"
     @test props["IUPAC_Name_Traditional"] == "water"
     @test props["Molecular_weight"] == 18.015
@@ -48,7 +49,19 @@ using Catalyst
     @test props["Smiles"] == "O"
     @test props["Charge"] == 0
 
-    @test_throws ArgumentError PubChem._set_compound_properties(1, props)
+    props[:custom] = 1
+    @test props[:custom] == 1
+    delete!(props, :custom)
+
+    err = try
+        PubChem._set_compound_properties(1, props)
+        nothing
+    catch e
+        e
+    end
+    @test err isa ArgumentError
+    @test err.msg isa LazyString
+    @test !occursin("ModelingToolkit", String(err.msg))
 end
 
 @testset "SymbolicUtils extension" begin
@@ -107,4 +120,11 @@ end
     @test isequal(lr, Cl2)
     @test isapprox(moles, 4.15 / 70.9; rtol = 1.0e-12)
     @test isapprox(theoretical_yield(rx, [2.8, 4.15], AlCl3), (4.15 / 70.9) * (2 // 3) * 133.34; rtol = 1.0e-12)
+
+    @species H2O(t)
+    @test_throws ErrorException molar_ratio(rx, Al, H2O)
+
+    masses_jl = JLArray([2.8, 4.15])
+    @test_throws ArgumentError limiting_reagent(rx, masses_jl)
+    @test_throws ArgumentError theoretical_yield(rx, masses_jl, AlCl3)
 end
