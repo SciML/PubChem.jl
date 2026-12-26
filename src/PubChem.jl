@@ -1,7 +1,7 @@
 module PubChem
 using Downloads: Downloads
 using JSON: JSON
-using Catalyst: Catalyst, Reaction
+using Catalyst: Reaction
 using ModelingToolkit: ModelingToolkit
 using PrecompileTools: @compile_workload, @setup_workload
 using Symbolics: Symbolics, Num
