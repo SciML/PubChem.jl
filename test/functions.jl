@@ -1,4 +1,4 @@
-using Catalyst, JSON, PubChem, Test, SafeTestsets
+using Catalyst, PubChem, Test
 
 # Test molar_ratio functionality
 let
