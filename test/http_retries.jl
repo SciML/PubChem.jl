@@ -63,6 +63,21 @@ end
         end
     end
 
+    @testset "Retry-After does not shorten exponential backoff" begin
+        with_http_responses(
+            [429, 429, 200], ["busy", "busy", "{\"ok\":true}"];
+            headers = [("Retry-After" => "0.01",), ("Retry-After" => "0.01",), ()],
+        ) do url, times
+            @test PubChem.get_json_from_url(url; retry_delay = 0.1) == Dict("ok" => true)
+            @test length(times) == 3
+            if length(times) == 3
+                @test (times[2] - times[1]) / 1.0e9 >= 0.09
+                @test (times[3] - times[2]) / 1.0e9 >= 0.19
+            end
+        end
+        @test PubChem._retry_wait(["Retry-After" => "120"], 1.0) == 60.0
+    end
+
     @testset "Invalid Retry-After falls back to exponential backoff" begin
         with_http_responses(
             [503, 503, 200], ["busy", "busy", "{\"ok\":true}"];

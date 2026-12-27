@@ -17,7 +17,7 @@ function _retry_wait(headers, fallback)
         lowercase(name) == "retry-after" || continue
         delay = tryparse(Float64, value)
         if delay !== nothing && isfinite(delay) && delay >= 0
-            return min(delay, 60.0)
+            return max(fallback, min(delay, 60.0))
         end
     end
     return fallback
