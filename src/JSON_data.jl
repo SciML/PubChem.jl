@@ -12,6 +12,17 @@ function _set_compound_properties(x, properties)
     )
 end
 
+function _retry_wait(headers, fallback)
+    for (name, value) in headers
+        lowercase(name) == "retry-after" || continue
+        delay = tryparse(Float64, value)
+        if delay !== nothing && isfinite(delay) && delay >= 0
+            return min(delay, 60.0)
+        end
+    end
+    return fallback
+end
+
 function get_json_from_url(url; retries = 5, retry_delay = 1)
     for attempt in 1:(retries + 1)
         try
@@ -20,10 +31,9 @@ function get_json_from_url(url; retries = 5, retry_delay = 1)
             return JSON.parse(String(take!(buffer)))
         catch err
             if err isa Downloads.RequestError &&
-                    err.response.status >= 500 &&
+                    (err.response.status == 429 || err.response.status >= 500) &&
                     attempt <= retries
-                # Exponential backoff gives an overloaded endpoint time to recover.
-                sleep(retry_delay * 2.0^(attempt - 1))
+                sleep(_retry_wait(err.response.headers, retry_delay * 2.0^(attempt - 1)))
             else
                 rethrow()
             end

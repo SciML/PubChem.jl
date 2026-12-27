@@ -10,16 +10,20 @@ let
 
     @test PubChem.get_json_from_url("https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/water/json") isa
         AbstractDict
-    @test PubChem.get_json_from_name("water") isa AbstractDict
-    @test PubChem.get_json_from_cid(962) isa AbstractDict
+    by_name = PubChem.get_json_from_name("water")
+    by_cid = PubChem.get_json_from_cid(962)
+    @test by_name isa AbstractDict
+    @test by_cid isa AbstractDict
 
-    @test PubChem.get_json_from_name("water") == PubChem.get_json_from_cid(962)
+    @test by_name == by_cid
 end
 
 let
-    PubChem.get_compound_properties("Water") isa Dict
-    PubChem.get_compound_properties(962) isa Dict
-    @test PubChem.get_compound_properties("Water") == PubChem.get_compound_properties(962)
+    by_name = PubChem.get_compound_properties("Water")
+    by_cid = PubChem.get_compound_properties(962)
+    @test by_name isa Dict
+    @test by_cid isa Dict
+    @test by_name == by_cid
 end
 
 # Check if function correctly fetches data from the JSON
