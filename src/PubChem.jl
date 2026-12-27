@@ -1,12 +1,7 @@
 module PubChem
 using Downloads: Downloads
 using JSON: JSON
-using Catalyst: Reaction
-using ModelingToolkit: ModelingToolkit
 using PrecompileTools: @compile_workload, @setup_workload
-using Symbolics: Symbolics, Num
-using SymbolicUtils: BasicSymbolic
-using ArrayInterface: ArrayInterface
 
 include("JSON_data.jl")
 include("Chemistry_functions.jl")
@@ -25,19 +20,19 @@ export IUPAC_Name_Preferred, IUPAC_Name_Traditional
 export smiles, charge
 
 @setup_workload begin
+    sample_json = """
+    {"PC_Compounds":[{"charge":0,"props":[
+        {"urn":{"label":"IUPAC Name","name":"Preferred"},"value":{"sval":"oxidane"}},
+        {"urn":{"label":"IUPAC Name","name":"Traditional"},"value":{"sval":"water"}},
+        {"urn":{"label":"Molecular Weight","name":""},"value":{"sval":"18.015"}},
+        {"urn":{"label":"Molecular Formula","name":""},"value":{"sval":"H2O"}},
+        {"urn":{"label":"Mass","name":"Exact"},"value":{"sval":"18.010564683"}},
+        {"urn":{"label":"SMILES","name":"Connectivity"},"value":{"sval":"O"}}
+    ]}]}
+    """
     @compile_workload begin
-        Symbolics.@variables x
-        x = ModelingToolkit.setmetadata(
-            x, CompoundProperties,
-            Dict(
-                "Molecular_weight" => 18.015,
-                "Molecular_formula" => "H2O",
-                "Charge" => 0,
-            ),
-        )
-        molecular_weight(x)
-        molecular_formula(x)
-        moles_by_mass(x, 18.015)
+        data = JSON.parse(sample_json)
+        extract_properties(data)
         moles_by_volume(0.4, 0.3)
     end
 end

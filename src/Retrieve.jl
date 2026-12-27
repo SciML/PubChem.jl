@@ -16,10 +16,6 @@ Return PubChem chemical properties for a symbolic species or a PubChem query.
 chemical_properties("water")["Molecular_formula"] # "H2O"
 ```
 """
-chemical_properties(s::Num) = chemical_properties(Symbolics.value(s))
-function chemical_properties(s::BasicSymbolic)
-    return ModelingToolkit.getmetadata(s, CompoundProperties)
-end
 chemical_properties(x::Union{AbstractString, Integer}) = get_compound_properties(x)
 
 """
@@ -161,7 +157,6 @@ Return the formal charge of `species`.
 # Throws
 - `ErrorException`: The available properties do not contain a charge.
 """
-charge(s::Num) = charge(Symbolics.value(s))
 function charge(s)
     return get(chemical_properties(s), "Charge") do
         error("Charge not found in properties")
