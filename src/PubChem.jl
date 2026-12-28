@@ -30,10 +30,21 @@ export smiles, charge
         {"urn":{"label":"SMILES","name":"Connectivity"},"value":{"sval":"O"}}
     ]}]}
     """
-    @compile_workload begin
-        data = JSON.parse(sample_json)
-        extract_properties(data)
-        moles_by_volume(0.4, 0.3)
+    path, io = mktemp()
+    try
+        write(io, sample_json)
+        close(io)
+        uri_path = Sys.iswindows() ? "/" * replace(abspath(path), '\\' => '/') : abspath(path)
+        uri_path = replace(uri_path, '%' => "%25", ' ' => "%20", '#' => "%23", '?' => "%3F")
+        url = "file://" * uri_path
+        @compile_workload begin
+            data = get_json_from_url(url)
+            extract_properties(data)
+            moles_by_volume(0.4, 0.3)
+        end
+    finally
+        close(io)
+        rm(path; force = true)
     end
 end
 
