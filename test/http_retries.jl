@@ -1,6 +1,6 @@
 using Downloads, PubChem, Sockets, Test
 
-function with_http_responses(f, statuses, bodies)
+function with_http_responses(f, statuses, bodies; headers = fill((), length(statuses)))
     server = listen(ip"127.0.0.1", 0)
     times = UInt64[]
     task = @async begin
@@ -17,6 +17,9 @@ function with_http_responses(f, statuses, bodies)
                 index = min(length(times), length(statuses))
                 body = bodies[index]
                 write(socket, "HTTP/1.1 $(statuses[index]) Response\r\n")
+                for (name, value) in headers[index]
+                    write(socket, "$name: $value\r\n")
+                end
                 write(socket, "Content-Length: $(sizeof(body))\r\nConnection: close\r\n\r\n", body)
             finally
                 close(socket)
@@ -28,6 +31,65 @@ function with_http_responses(f, statuses, bodies)
     finally
         close(server)
         wait(task)
+    end
+end
+
+@testset "HTTP throttling and Retry-After" begin
+    @testset "HTTP 429 retries are bounded" begin
+        with_http_responses([429, 429, 200], ["busy", "busy", "{\"ok\":true}"]) do url, times
+            @test PubChem.get_json_from_url(url; retry_delay = 0.1) == Dict("ok" => true)
+            @test length(times) == 3
+            if length(times) == 3
+                @test (times[2] - times[1]) / 1.0e9 >= 0.09
+                @test (times[3] - times[2]) / 1.0e9 >= 0.19
+            end
+        end
+        with_http_responses([429], ["busy"]) do url, times
+            @test_throws Downloads.RequestError PubChem.get_json_from_url(url; retries = 2, retry_delay = 0)
+            @test length(times) == 3
+        end
+    end
+
+    @testset "Retry-After on HTTP $status" for status in (429, 503)
+        with_http_responses(
+            [status, 200], ["busy", "{\"ok\":true}"];
+            headers = [("rEtRy-AfTeR" => "1",), ()],
+        ) do url, times
+            @test PubChem.get_json_from_url(url; retry_delay = 0.01) == Dict("ok" => true)
+            @test length(times) == 2
+            if length(times) == 2
+                @test (times[2] - times[1]) / 1.0e9 >= 0.95
+            end
+        end
+    end
+
+    @testset "Retry-After does not shorten exponential backoff" begin
+        with_http_responses(
+            [429, 429, 200], ["busy", "busy", "{\"ok\":true}"];
+            headers = [("Retry-After" => "0.01",), ("Retry-After" => "0.01",), ()],
+        ) do url, times
+            @test PubChem.get_json_from_url(url; retry_delay = 0.1) == Dict("ok" => true)
+            @test length(times) == 3
+            if length(times) == 3
+                @test (times[2] - times[1]) / 1.0e9 >= 0.09
+                @test (times[3] - times[2]) / 1.0e9 >= 0.19
+            end
+        end
+        @test PubChem._retry_wait(["Retry-After" => "120"], 1.0) == 60.0
+    end
+
+    @testset "Invalid Retry-After falls back to exponential backoff" begin
+        with_http_responses(
+            [503, 503, 200], ["busy", "busy", "{\"ok\":true}"];
+            headers = [("Retry-After" => "invalid",), ("Retry-After" => "-1",), ()],
+        ) do url, times
+            @test PubChem.get_json_from_url(url; retry_delay = 0.1) == Dict("ok" => true)
+            @test length(times) == 3
+            if length(times) == 3
+                @test (times[2] - times[1]) / 1.0e9 >= 0.09
+                @test (times[3] - times[2]) / 1.0e9 >= 0.19
+            end
+        end
     end
 end
 
